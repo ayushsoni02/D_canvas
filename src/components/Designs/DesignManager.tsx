@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { DesignDocument } from '@/services/databaseService';
 import { useDesigns } from '@/hooks/useDesigns';
+import { useWalrus } from '@/hooks/useWalrus';
 import DesignGallery from './DesignGallery';
 import { 
   X, 
@@ -20,7 +21,7 @@ interface DesignManagerProps {
   isOpen: boolean;
   onClose: () => void;
   walletAddress: string;
-  onLoadDesign?: (design: DesignDocument) => void;
+  onLoadDesign?: (designData: any) => void;
   className?: string;
 }
 
@@ -38,7 +39,9 @@ export default function DesignManager({
   className
 }: DesignManagerProps) {
   const { updateDesign } = useDesigns();
+  const { retrieve } = useWalrus();
   const [editingDesign, setEditingDesign] = useState<DesignDocument | null>(null);
+  const [loadingDesignId, setLoadingDesignId] = useState<string | null>(null);
   const [editForm, setEditForm] = useState<EditDesignForm>({
     designName: '',
     tags: [],
@@ -58,6 +61,33 @@ export default function DesignManager({
       });
     }
   }, [editingDesign]);
+
+  const handleLoadDesign = async (design: DesignDocument) => {
+    if (!onLoadDesign) return;
+    
+    setLoadingDesignId(design.blobId);
+    
+    try {
+      console.log('🔄 Loading design from Walrus:', design.blobId);
+      
+      // Retrieve design data from Walrus using the blobId
+      const result = await retrieve(design.blobId, walletAddress || undefined);
+      
+      if (result.data && result.data.designData) {
+        console.log('✅ Design data retrieved from Walrus');
+        
+        // Load the design into canvas
+        onLoadDesign(result.data.designData);
+        onClose(); // Close the manager modal
+      } else {
+        console.error('❌ No design data found in Walrus result');
+      }
+    } catch (error) {
+      console.error('❌ Failed to load design from Walrus:', error);
+    } finally {
+      setLoadingDesignId(null);
+    }
+  };
 
   const handleEditDesign = (design: DesignDocument) => {
     setEditingDesign(design);
@@ -148,8 +178,9 @@ export default function DesignManager({
           <div className="flex-1 p-6 overflow-y-auto">
             <DesignGallery
               walletAddress={walletAddress}
-              onLoadDesign={onLoadDesign}
+              onLoadDesign={handleLoadDesign}
               onEditDesign={handleEditDesign}
+              loadingDesignId={loadingDesignId}
             />
           </div>
 

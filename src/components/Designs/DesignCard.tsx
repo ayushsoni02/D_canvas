@@ -13,7 +13,8 @@ import {
   Globe,
   Tag,
   MoreVertical,
-  Check
+  Check,
+  Loader2
 } from 'lucide-react';
 import { cn } from '@/utils/helpers';
 
@@ -24,6 +25,7 @@ interface DesignCardProps {
   onDelete?: (design: DesignDocument) => void;
   onCopyBlobId?: (blobId: string) => void;
   onViewExplorer?: (blobId: string) => void;
+  isLoading?: boolean;
   className?: string;
 }
 
@@ -34,6 +36,7 @@ export default function DesignCard({
   onDelete,
   onCopyBlobId,
   onViewExplorer,
+  isLoading = false,
   className
 }: DesignCardProps) {
   const [showMenu, setShowMenu] = useState(false);
@@ -135,6 +138,16 @@ export default function DesignCard({
             <span className="w-16">Type:</span>
             <span>{design.metadata.type}</span>
           </div>
+          <div className="flex items-center text-xs text-gray-500">
+            <span className="w-16">Created:</span>
+            <span>{formatDate(design.metadata.created)}</span>
+          </div>
+          <div className="flex items-center text-xs text-gray-500">
+            <span className="w-16">Blob ID:</span>
+            <span className="font-mono text-xs truncate max-w-24" title={design.blobId}>
+              {design.blobId.substring(0, 8)}...
+            </span>
+          </div>
         </div>
 
         {/* Tags */}
@@ -162,10 +175,20 @@ export default function DesignCard({
           <div className="flex items-center space-x-2">
             <button
               onClick={() => onLoad?.(design)}
-              className="inline-flex items-center px-3 py-1.5 text-xs font-medium text-white bg-blue-600 rounded-md hover:bg-blue-700 transition-colors"
+              disabled={isLoading}
+              className={cn(
+                "inline-flex items-center px-3 py-1.5 text-xs font-medium rounded-md transition-colors",
+                isLoading
+                  ? "text-blue-600 bg-blue-100 cursor-wait"
+                  : "text-white bg-blue-600 hover:bg-blue-700"
+              )}
             >
-              <Eye className="w-3 h-3 mr-1" />
-              Load
+              {isLoading ? (
+                <Loader2 className="w-3 h-3 mr-1 animate-spin" />
+              ) : (
+                <Eye className="w-3 h-3 mr-1" />
+              )}
+              {isLoading ? 'Loading...' : 'Load'}
             </button>
             
             <button

@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { useCurrentAccount } from '@mysten/dapp-kit';
 import { useDesigns } from '@/hooks/useDesigns';
+import { useWalrus } from '@/hooks/useWalrus';
 import { DesignDocument } from '@/services/databaseService';
 import DesignManager from './DesignManager';
 import { 
@@ -16,17 +17,19 @@ import {
 import { cn } from '@/utils/helpers';
 
 interface DesignMenuProps {
-  onLoadDesign?: (design: DesignDocument) => void;
+  onLoadDesign?: (designData: any) => void;
   className?: string;
 }
 
 export default function DesignMenu({ onLoadDesign, className }: DesignMenuProps) {
   const currentAccount = useCurrentAccount();
   const { designs, stats, isLoading, error, fetchDesigns, getDesignStats } = useDesigns();
+  const { retrieve } = useWalrus();
   
   const [showManager, setShowManager] = useState(false);
   const [showRecent, setShowRecent] = useState(false);
   const [recentDesigns, setRecentDesigns] = useState<DesignDocument[]>([]);
+  const [loadingDesignId, setLoadingDesignId] = useState<string | null>(null);
 
   const walletAddress = currentAccount?.address || null;
   const isConnected = !!currentAccount;
@@ -49,11 +52,31 @@ export default function DesignMenu({ onLoadDesign, className }: DesignMenuProps)
     }
   }, [designs]);
 
-  const handleLoadDesign = (design: DesignDocument) => {
-    if (onLoadDesign) {
-      onLoadDesign(design);
+  const handleLoadDesign = async (design: DesignDocument) => {
+    if (!onLoadDesign) return;
+    
+    setLoadingDesignId(design.blobId);
+    
+    try {
+      console.log('🔄 Loading design from Walrus:', design.blobId);
+      
+      // Retrieve design data from Walrus using the blobId
+      const result = await retrieve(design.blobId, walletAddress || undefined);
+      
+      if (result.data && result.data.designData) {
+        console.log('✅ Design data retrieved from Walrus');
+        
+        // Load the design into canvas
+        onLoadDesign(result.data.designData);
+        setShowRecent(false);
+      } else {
+        console.error('❌ No design data found in Walrus result');
+      }
+    } catch (error) {
+      console.error('❌ Failed to load design from Walrus:', error);
+    } finally {
+      setLoadingDesignId(null);
     }
-    setShowRecent(false);
   };
 
   const formatDate = (date: Date) => {
@@ -146,7 +169,13 @@ export default function DesignMenu({ onLoadDesign, className }: DesignMenuProps)
                 <button
                   key={design.blobId}
                   onClick={() => handleLoadDesign(design)}
-                  className="w-full p-4 text-left hover:bg-gray-50 transition-colors"
+                  disabled={loadingDesignId === design.blobId}
+                  className={cn(
+                    "w-full p-4 text-left transition-colors",
+                    loadingDesignId === design.blobId
+                      ? "bg-blue-50 cursor-wait"
+                      : "hover:bg-gray-50"
+                  )}
                 >
                   <div className="flex items-center space-x-3">
                     {/* Thumbnail */}
@@ -166,15 +195,23 @@ export default function DesignMenu({ onLoadDesign, className }: DesignMenuProps)
                     
                     {/* Design Info */}
                     <div className="flex-1 min-w-0">
-                      <h4 className="font-medium text-gray-900 truncate">
-                        {design.designName}
-                      </h4>
+                      <div className="flex items-center space-x-2">
+                        <h4 className="font-medium text-gray-900 truncate">
+                          {design.designName}
+                        </h4>
+                        {loadingDesignId === design.blobId && (
+                          <Loader2 className="w-4 h-4 animate-spin text-blue-600" />
+                        )}
+                      </div>
                       <p className="text-sm text-gray-500">
                         {formatDate(design.metadata.created)}
                       </p>
                       <div className="flex items-center space-x-2 mt-1">
                         <span className="text-xs text-gray-400">
                           {design.metadata.canvasSize.width} × {design.metadata.canvasSize.height}
+                        </span>
+                        <span className="text-xs text-gray-400 font-mono">
+                          {design.blobId.substring(0, 8)}...
                         </span>
                         {design.metadata.encrypted && (
                           <span className="text-xs bg-blue-100 text-blue-600 px-2 py-0.5 rounded">

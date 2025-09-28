@@ -21,6 +21,7 @@ interface DesignGalleryProps {
   onLoadDesign?: (design: DesignDocument) => void;
   onEditDesign?: (design: DesignDocument) => void;
   onDeleteDesign?: (design: DesignDocument) => void;
+  loadingDesignId?: string | null;
   className?: string;
 }
 
@@ -29,6 +30,7 @@ export default function DesignGallery({
   onLoadDesign,
   onEditDesign,
   onDeleteDesign,
+  loadingDesignId,
   className
 }: DesignGalleryProps) {
   const {
@@ -291,6 +293,7 @@ export default function DesignGallery({
               onDelete={handleDeleteDesign}
               onCopyBlobId={handleCopyBlobId}
               onViewExplorer={handleViewExplorer}
+              isLoading={loadingDesignId === design.blobId}
               className={viewMode === 'list' ? 'flex' : ''}
             />
           ))}
