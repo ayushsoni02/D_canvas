@@ -38,7 +38,7 @@ export const config = {
   enableClientSideEncryption: process.env.NEXT_PUBLIC_ENABLE_CLIENT_ENCRYPTION !== 'false',
   
   // Database Configuration
-  mongodbUri: process.env.MONGODB_URI || 'mongodb+srv://ayush:Mongodb-241@cluster0.lazem.mongodb.net/',
+  mongodbUri: process.env.MONGODB_URI,
   mongodbDbName: process.env.MONGODB_DB_NAME || 'decentralized-canva',
 } as const;
 
